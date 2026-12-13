@@ -1,0 +1,308 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open AI Detector</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#080d1b;color:white}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;padding:20px 6%;background:#10182b;border-bottom:1px solid #26334e}
+.logo{font-size:22px;font-weight:bold;color:#40e0ff}
+nav{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+button,select{border:0;border-radius:9px;padding:12px 15px;cursor:pointer;font-weight:bold}
+button{background:#18c9ed;color:#07111d}
+button.secondary,select{background:#27344e;color:white}
+button:hover{opacity:.85}
+main{max-width:1000px;margin:40px auto;padding:20px}
+.page{display:none}
+.page.active{display:block}
+.hero{text-align:center;padding:35px 0}
+h1{font-size:40px}
+h1 span,.cyan{color:#40e0ff}
+.subtitle{color:#aab8d0;line-height:1.8}
+.panel,.card{background:#111c32;border:1px solid #293957;border-radius:15px;padding:24px;margin:16px 0}
+textarea,input{width:100%;padding:15px;margin:10px 0;border:1px solid #344565;border-radius:10px;background:#111c32;color:white;font-size:15px}
+textarea{height:170px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin-top:25px}
+.center{text-align:center}
+.price,.stat{font-size:32px;color:#40e0ff;font-weight:bold;margin:12px 0}
+.small{font-size:13px;color:#9eacc4;line-height:1.7}
+.result{color:#40e0ff;margin-top:15px;line-height:1.7}
+.history-item{padding:13px;border-bottom:1px solid #293957;color:#c6d3e8;overflow-wrap:anywhere;line-height:1.6}
+footer{text-align:center;color:#71819d;padding:30px}
+[dir="rtl"]{text-align:right}
+[dir="rtl"] nav{direction:rtl}
+@media(max-width:600px){header{gap:15px}h1{font-size:32px}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">✦ OPEN AI DETECTOR</div>
+ <nav>
+  <select id="language" onchange="changeLanguage()">
+   <option value="en">English</option>
+   <option value="fa">فارسی</option>
+  </select>
+
+  <button class="secondary" onclick="showPage('home')" data-en="Home" data-fa="خانه">Home</button>
+
+  <span id="authButtons">
+   <button class="secondary" onclick="showPage('login')" data-en="Login" data-fa="ورود">Login</button>
+   <button onclick="showPage('signup')" data-en="Sign Up" data-fa="ثبت‌نام">Sign Up</button>
+  </span>
+
+  <span id="accountButtons" style="display:none">
+   <button class="secondary" onclick="showPage('dashboard')" data-en="Dashboard" data-fa="داشبورد">Dashboard</button>
+   <button onclick="logout()" data-en="Log Out" data-fa="خروج">Log Out</button>
+  </span>
+ </nav>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+ <div class="hero">
+  <h1>Detect <span>AI Text</span></h1>
+  <p class="subtitle" data-en="Discover whether a text may be written by artificial intelligence." data-fa="بررسی کن که آیا یک متن ممکن است توسط هوش مصنوعی نوشته شده باشد.">
+   Discover whether a text may be written by artificial intelligence.
+  </p>
+ </div>
+
+ <div class="panel">
+  <h2 data-en="Analyze Your Text" data-fa="متن خود را بررسی کن">Analyze Your Text</h2>
+  <textarea id="textInput" placeholder="Paste your text here..."></textarea>
+  <button onclick="checkText()" data-en="Analyze Text" data-fa="تحلیل متن">Analyze Text</button>
+  <div id="result" class="result"></div>
+  <p class="small" data-en="Demo version: a real AI detection engine is not connected yet." data-fa="نسخه آزمایشی: هنوز موتور واقعی تشخیص هوش مصنوعی متصل نشده است.">
+   Demo version: a real AI detection engine is not connected yet.
+  </p>
+ </div>
+
+ <h2 class="center" data-en="Choose Your Plan" data-fa="پلن خود را انتخاب کن">Choose Your Plan</h2>
+ <div class="grid">
+  <div class="card center">
+   <h2>FREE</h2><div class="price">$0</div>
+   <p data-en="Basic demo access" data-fa="دسترسی آزمایشی پایه">Basic demo access</p>
+   <button onclick="selectPlan('FREE')" data-en="Choose Free" data-fa="انتخاب رایگان">Choose Free</button>
+  </div>
+  <div class="card center">
+   <h2>PREMIUM</h2><div class="price">$2</div>
+   <p data-en="One-time payment (planned)" data-fa="پرداخت یک‌باره (برنامه آینده)">One-time payment (planned)</p>
+   <button onclick="selectPlan('PREMIUM')" data-en="Choose Premium" data-fa="انتخاب پریمیوم">Choose Premium</button>
+   <p class="small" data-en="Payment is not available yet." data-fa="پرداخت هنوز فعال نیست.">Payment is not available yet.</p>
+  </div>
+ </div>
+</section>
+
+<section id="signup" class="page">
+ <div class="panel">
+  <h1 data-en="Create Account" data-fa="ساخت حساب">Create Account</h1>
+  <input id="signupEmail" type="email" placeholder="Email">
+  <input id="signupPassword" type="password" placeholder="Demo password">
+  <button onclick="signupUser()" data-en="Create Account" data-fa="ساخت حساب">Create Account</button>
+  <p id="signupMessage" class="result"></p>
+  <p class="small" data-en="Local demo only. Do not use a real password." data-fa="فقط آزمایشی و محلی است؛ رمز واقعی خود را وارد نکن.">Local demo only. Do not use a real password.</p>
+ </div>
+</section>
+
+<section id="login" class="page">
+ <div class="panel">
+  <h1 data-en="Login" data-fa="ورود به حساب">Login</h1>
+  <input id="loginEmail" type="email" placeholder="Email">
+  <input id="loginPassword" type="password" placeholder="Demo password">
+  <button onclick="loginUser()" data-en="Login" data-fa="ورود">Login</button>
+  <p id="loginMessage" class="result"></p>
+  <p class="small" data-en="Use the same email you registered with." data-fa="از همان ایمیلی استفاده کن که با آن ثبت‌نام کردی.">Use the same email you registered with.</p>
+ </div>
+</section>
+
+<section id="dashboard" class="page">
+ <h1 data-en="My Dashboard" data-fa="داشبورد من">My Dashboard</h1>
+ <p class="subtitle" id="welcome"></p>
+
+ <div class="grid">
+  <div class="card">
+   <h3 data-en="My Plan" data-fa="پلن من">My Plan</h3>
+   <div class="stat" id="planStatus">FREE</div>
+  </div>
+  <div class="card">
+   <h3 data-en="Total Analyses" data-fa="تعداد تحلیل‌ها">Total Analyses</h3>
+   <div class="stat" id="analysisCount">0</div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2 data-en="Analysis History" data-fa="تاریخچه تحلیل‌ها">Analysis History</h2>
+  <div id="history"></div>
+ </div>
+
+ <button onclick="showPage('home')" data-en="Analyze More Text" data-fa="تحلیل متن جدید">Analyze More Text</button>
+ <button class="secondary" onclick="logout()" data-en="Log Out" data-fa="خروج از حساب">Log Out</button>
+</section>
+
+</main>
+<footer>© 2026 Open AI Detector</footer>
+
+<script>
+const STORAGE_KEY = "openAIDetectorV5";
+
+let currentUser = "";
+let selectedPlan = "FREE";
+let analyses = [];
+
+function getAllData(){
+ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}
+ catch(error){return {}}
+}
+
+function saveData(){
+ if(!currentUser)return;
+ const allData=getAllData();
+ allData[currentUser]={plan:selectedPlan,analyses:analyses};
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(allData));
+}
+
+function loadData(email){
+ const userData=getAllData()[email];
+ if(!userData)return false;
+ currentUser=email;
+ selectedPlan=userData.plan||"FREE";
+ analyses=Array.isArray(userData.analyses)?userData.analyses:[];
+ return true;
+}
+
+function updateNavigation(){
+ const loggedIn=!!currentUser;
+ document.getElementById("authButtons").style.display=loggedIn?"none":"inline";
+ document.getElementById("accountButtons").style.display=loggedIn?"inline":"none";
+}
+
+function showPage(id){
+ if(id==="dashboard"&&!currentUser){
+  showPage("login");
+  return;
+ }
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ if(id==="dashboard")updateDashboard();
+ updateNavigation();
+ window.scrollTo(0,0);
+}
+
+function changeLanguage(){
+ const lang=document.getElementById("language").value;
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==="fa"?"rtl":"ltr";
+
+ document.querySelectorAll("[data-en]").forEach(el=>{
+  el.textContent=el.getAttribute("data-"+lang);
+ });
+
+ document.getElementById("textInput").placeholder=
+  lang==="fa"?"متن خود را اینجا وارد کنید...":"Paste your text here...";
+}
+
+function selectPlan(plan){
+ if(!currentUser){
+  showPage("signup");
+  return;
+ }
+ if(plan==="PREMIUM"){
+  alert("Premium payment is not connected yet.");
+  return;
+ }
+ selectedPlan="FREE";
+ saveData();
+ updateDashboard();
+ alert("FREE plan selected!");
+}
+
+function signupUser(){
+ const email=document.getElementById("signupEmail").value.trim().toLowerCase();
+ const password=document.getElementById("signupPassword").value;
+ const message=document.getElementById("signupMessage");
+
+ if(!email||!password){message.textContent="Please fill in both fields.";return}
+ if(!email.includes("@")){message.textContent="Please enter a valid email.";return}
+
+ const allData=getAllData();
+ if(allData[email]){message.textContent="Account already exists. Please log in.";return}
+
+ currentUser=email;
+ selectedPlan="FREE";
+ analyses=[];
+ saveData();
+ updateNavigation();
+ showPage("dashboard");
+}
+
+function loginUser(){
+ const email=document.getElementById("loginEmail").value.trim().toLowerCase();
+ const password=document.getElementById("loginPassword").value;
+ const message=document.getElementById("loginMessage");
+
+ if(!email||!password){message.textContent="Please fill in both fields.";return}
+ if(!loadData(email)){message.textContent="Account not found. Please sign up first.";return}
+
+ updateNavigation();
+ showPage("dashboard");
+}
+
+function updateDashboard(){
+ const lang=document.getElementById("language").value;
+ document.getElementById("welcome").textContent=
+  (lang==="fa"?"خوش آمدی، ":"Welcome, ")+currentUser;
+ document.getElementById("planStatus").textContent=selectedPlan;
+ document.getElementById("analysisCount").textContent=analyses.length;
+
+ const history=document.getElementById("history");
+ history.innerHTML="";
+
+ if(analyses.length===0){
+  history.textContent=lang==="fa"?"هنوز تحلیلی ثبت نشده است.":"No analyses yet.";
+  return;
+ }
+
+ analyses.forEach((item,index)=>{
+  const div=document.createElement("div");
+  div.className="history-item";
+  div.textContent=(index+1)+". "+item;
+  history.appendChild(div);
+ });
+}
+
+function checkText(){
+ const text=document.getElementById("textInput").value.trim();
+ const lang=document.getElementById("language").value;
+ const result=document.getElementById("result");
+
+ if(text.length<30){
+  result.textContent=lang==="fa"?"لطفاً حداقل ۳۰ کاراکتر وارد کن.":"Please enter at least 30 characters.";
+  return;
+ }
+
+ result.textContent=lang==="fa"
+  ?"متن ثبت شد؛ تشخیص واقعی هنوز فعال نیست."
+  :"Text saved. Real AI detection is not active yet.";
+
+ if(currentUser){
+  analyses.push(text.substring(0,120));
+  saveData();
+  updateDashboard();
+ }
+}
+
+function logout(){
+ currentUser="";
+ selectedPlan="FREE";
+ analyses=[];
+ updateNavigation();
+ showPage("home");
+}
+updateNavigation();
+</script>
+</body>
+</html>
