@@ -15,6 +15,7 @@ button,select{border:0;border-radius:9px;padding:12px 15px;cursor:pointer;font-w
 button{background:#18c9ed;color:#07111d}
 button.secondary,select{background:#27344e;color:white}
 button:hover{opacity:.85}
+button:disabled{opacity:.5;cursor:wait}
 main{max-width:1000px;margin:40px auto;padding:20px}
 .page{display:none}
 .page.active{display:block}
@@ -29,7 +30,7 @@ textarea{height:170px;resize:vertical}
 .center{text-align:center}
 .price,.stat{font-size:32px;color:#40e0ff;font-weight:bold;margin:12px 0}
 .small{font-size:13px;color:#9eacc4;line-height:1.7}
-.result{color:#40e0ff;margin-top:15px;line-height:1.7}
+.result{color:#40e0ff;margin-top:15px;line-height:1.7;overflow-wrap:anywhere}
 .history-item{padding:13px;border-bottom:1px solid #293957;color:#c6d3e8;overflow-wrap:anywhere;line-height:1.6}
 footer{text-align:center;color:#71819d;padding:30px}
 [dir="rtl"]{text-align:right}
@@ -46,14 +47,11 @@ footer{text-align:center;color:#71819d;padding:30px}
    <option value="en">English</option>
    <option value="fa">فارسی</option>
   </select>
-
   <button class="secondary" onclick="showPage('home')" data-en="Home" data-fa="خانه">Home</button>
-
   <span id="authButtons">
    <button class="secondary" onclick="showPage('login')" data-en="Login" data-fa="ورود">Login</button>
    <button onclick="showPage('signup')" data-en="Sign Up" data-fa="ثبت‌نام">Sign Up</button>
   </span>
-
   <span id="accountButtons" style="display:none">
    <button class="secondary" onclick="showPage('dashboard')" data-en="Dashboard" data-fa="داشبورد">Dashboard</button>
    <button onclick="logout()" data-en="Log Out" data-fa="خروج">Log Out</button>
@@ -74,10 +72,11 @@ footer{text-align:center;color:#71819d;padding:30px}
  <div class="panel">
   <h2 data-en="Analyze Your Text" data-fa="متن خود را بررسی کن">Analyze Your Text</h2>
   <textarea id="textInput" placeholder="Paste your text here..."></textarea>
-  <button onclick="checkText()" data-en="Analyze Text" data-fa="تحلیل متن">Analyze Text</button>
+  <button id="analyzeButton" onclick="checkText()" data-en="Analyze Text" data-fa="تحلیل متن">Analyze Text</button>
   <div id="result" class="result"></div>
-  <p class="small" data-en="Demo version: a real AI detection engine is not connected yet." data-fa="نسخه آزمایشی: هنوز موتور واقعی تشخیص هوش مصنوعی متصل نشده است.">
-   Demo version: a real AI detection engine is not connected yet.
+  <p class="small" id="apiStatus">Connecting to server...</p>
+  <p class="small" data-en="This service does not yet detect whether text was written by AI. Results are not proof of authorship." data-fa="این سرویس هنوز تشخیص نمی‌دهد که متن توسط هوش مصنوعی نوشته شده است. نتایج، اثبات‌کننده نویسنده متن نیستند.">
+   This service does not yet detect whether text was written by AI. Results are not proof of authorship.
   </p>
  </div>
 
@@ -122,7 +121,6 @@ footer{text-align:center;color:#71819d;padding:30px}
 <section id="dashboard" class="page">
  <h1 data-en="My Dashboard" data-fa="داشبورد من">My Dashboard</h1>
  <p class="subtitle" id="welcome"></p>
-
  <div class="grid">
   <div class="card">
    <h3 data-en="My Plan" data-fa="پلن من">My Plan</h3>
@@ -133,12 +131,10 @@ footer{text-align:center;color:#71819d;padding:30px}
    <div class="stat" id="analysisCount">0</div>
   </div>
  </div>
-
  <div class="panel">
   <h2 data-en="Analysis History" data-fa="تاریخچه تحلیل‌ها">Analysis History</h2>
   <div id="history"></div>
  </div>
-
  <button onclick="showPage('home')" data-en="Analyze More Text" data-fa="تحلیل متن جدید">Analyze More Text</button>
  <button class="secondary" onclick="logout()" data-en="Log Out" data-fa="خروج از حساب">Log Out</button>
 </section>
@@ -148,6 +144,7 @@ footer{text-align:center;color:#71819d;padding:30px}
 
 <script>
 const STORAGE_KEY = "openAIDetectorV5";
+const API_URL = "https://open-ai-detector-api.hatamis781.workers.dev";
 
 let currentUser = "";
 let selectedPlan = "FREE";
@@ -196,13 +193,38 @@ function changeLanguage(){
  const lang=document.getElementById("language").value;
  document.documentElement.lang=lang;
  document.documentElement.dir=lang==="fa"?"rtl":"ltr";
-
  document.querySelectorAll("[data-en]").forEach(el=>{
   el.textContent=el.getAttribute("data-"+lang);
  });
-
  document.getElementById("textInput").placeholder=
   lang==="fa"?"متن خود را اینجا وارد کنید...":"Paste your text here...";
+ updateApiStatus();
+}
+
+function updateApiStatus(){
+ const lang=document.getElementById("language").value;
+ const status=document.getElementById("apiStatus");
+ if(status.dataset.online==="true"){
+  status.textContent=lang==="fa"?"اتصال به سرور برقرار است.":"Server connection is online.";
+ }else if(status.dataset.online==="false"){
+  status.textContent=lang==="fa"?"اتصال به سرور برقرار نشد.":"Server connection failed.";
+ }else{
+  status.textContent=lang==="fa"?"در حال اتصال به سرور...":"Connecting to server...";
+ }
+}
+
+async function testApi(){
+ const status=document.getElementById("apiStatus");
+ try{
+  const response=await fetch(API_URL);
+  if(!response.ok)throw new Error("Server error");
+  const data=await response.json();
+  if(data.status!=="online")throw new Error("Unexpected response");
+  status.dataset.online="true";
+ }catch(error){
+  status.dataset.online="false";
+ }
+ updateApiStatus();
 }
 
 function selectPlan(plan){
@@ -224,13 +246,10 @@ function signupUser(){
  const email=document.getElementById("signupEmail").value.trim().toLowerCase();
  const password=document.getElementById("signupPassword").value;
  const message=document.getElementById("signupMessage");
-
  if(!email||!password){message.textContent="Please fill in both fields.";return}
  if(!email.includes("@")){message.textContent="Please enter a valid email.";return}
-
  const allData=getAllData();
  if(allData[email]){message.textContent="Account already exists. Please log in.";return}
-
  currentUser=email;
  selectedPlan="FREE";
  analyses=[];
@@ -243,10 +262,8 @@ function loginUser(){
  const email=document.getElementById("loginEmail").value.trim().toLowerCase();
  const password=document.getElementById("loginPassword").value;
  const message=document.getElementById("loginMessage");
-
  if(!email||!password){message.textContent="Please fill in both fields.";return}
  if(!loadData(email)){message.textContent="Account not found. Please sign up first.";return}
-
  updateNavigation();
  showPage("dashboard");
 }
@@ -257,15 +274,12 @@ function updateDashboard(){
   (lang==="fa"?"خوش آمدی، ":"Welcome, ")+currentUser;
  document.getElementById("planStatus").textContent=selectedPlan;
  document.getElementById("analysisCount").textContent=analyses.length;
-
  const history=document.getElementById("history");
  history.innerHTML="";
-
  if(analyses.length===0){
   history.textContent=lang==="fa"?"هنوز تحلیلی ثبت نشده است.":"No analyses yet.";
   return;
  }
-
  analyses.forEach((item,index)=>{
   const div=document.createElement("div");
   div.className="history-item";
@@ -274,24 +288,45 @@ function updateDashboard(){
  });
 }
 
-function checkText(){
+async function checkText(){
  const text=document.getElementById("textInput").value.trim();
  const lang=document.getElementById("language").value;
  const result=document.getElementById("result");
+ const button=document.getElementById("analyzeButton");
 
  if(text.length<30){
   result.textContent=lang==="fa"?"لطفاً حداقل ۳۰ کاراکتر وارد کن.":"Please enter at least 30 characters.";
   return;
  }
 
- result.textContent=lang==="fa"
-  ?"متن ثبت شد؛ تشخیص واقعی هنوز فعال نیست."
-  :"Text saved. Real AI detection is not active yet.";
+ button.disabled=true;
+ result.textContent=lang==="fa"?"در حال ارسال متن به سرور...":"Sending text to server...";
 
- if(currentUser){
-  analyses.push(text.substring(0,120));
-  saveData();
-  updateDashboard();
+ try{
+  const response=await fetch(API_URL+"/analyze",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({text:text})
+  });
+
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Request failed");
+
+  result.textContent=lang==="fa"
+   ?"سرور متن را با موفقیت دریافت کرد. تعداد کاراکترها: "+data.characters+" — موتور تشخیص هوش مصنوعی هنوز متصل نیست."
+   :"Server received the text successfully. Characters: "+data.characters+" — AI detection engine is not connected yet.";
+
+  if(currentUser){
+   analyses.push(text.substring(0,120));
+   saveData();
+   updateDashboard();
+  }
+ }catch(error){
+  result.textContent=lang==="fa"
+   ?"خطا در اتصال به سرور. لطفاً دوباره تلاش کن."
+   :"Could not connect to the server. Please try again.";
+ }finally{
+  button.disabled=false;
  }
 }
 
@@ -302,7 +337,9 @@ function logout(){
  updateNavigation();
  showPage("home");
 }
+
 updateNavigation();
+testApi();
 </script>
 </body>
 </html>
